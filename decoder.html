@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INYO Mirror — Poster + Decoder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #0a0014; color: #e8e8ff; font-family: system-ui, sans-serif; overflow: hidden; }
+  #poster { position: relative; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 30%, #2a0a4a 0%, #0a0014 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #title { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #c084fc; text-shadow: 0 0 18px #a855f7; margin-bottom: 6px; }
+  #subtitle { font-size: 13px; letter-spacing: 2px; color: #22d3ee; margin-bottom: 18px; }
+  #label { font-size: 15px; color: #f0abfc; margin-bottom: 4px; min-height: 20px; }
+  #trio { font-size: 12px; color: #67e8f9; margin-bottom: 16px; min-height: 16px; }
+  #stage { position: relative; width: min(92vw, 560px); height: 300px; }
+  .drum { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; border: 2px solid #a855f7; background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); box-shadow: 0 0 12px rgba(168,85,247,.5); transition: transform .08s, box-shadow .08s, background .08s; text-align: center; }
+  .drum.hit { transform: scale(1.18); background: radial-gradient(circle at 35% 30%, #22d3ee, #0e7490); box-shadow: 0 0 26px rgba(34,211,238,.9); border-color: #22d3ee; }
+  .stick { position: absolute; width: 90px; height: 7px; background: linear-gradient(90deg, #d4a373, #f5deb3); border-radius: 4px; transform-origin: 8px 50%; pointer-events: none; z-index: 5; transition: transform .07s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #stickL { left: 18%; top: 62%; transform: rotate(-32deg); }
+  #stickR { right: 18%; top: 62%; transform: rotate(32deg) scaleX(-1); }
+  #readout { margin-top: 18px; font-size: 13px; color: #a5b4fc; letter-spacing: 1px; min-height: 18px; }
+  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,0,20,.82); z-index: 10; font-size: 16px; color: #c084fc; text-align: center; padding: 20px; }
+  #wait.hidden { display: none; }
+</style>
+</head>
+<body>
+<div id="poster">
+  <div id="title">INYOFACEDRUMS</div>
+  <div id="subtitle">VISUAL COPY &middot; POSTER + DECODER</div>
+  <div id="label"></div>
+  <div id="trio"></div>
+  <div id="stage">
+    <div class="stick" id="stickL"></div>
+    <div class="stick" id="stickR"></div>
+  </div>
+  <div id="readout"></div>
+  <div id="wait">Waiting for the real machine&hellip;<br>Play a beat and the pattern will appear here.</div>
+</div>
+<script>
+(function(){
+  "use strict";
+  // POSTER + DECODER (Daryl, 2026-11-16): a visual copy. No functions, no
+  // generation. It only receives a pattern from the real machine and decodes
+  // it into sound + stick hits. The poster has no buttons that do anything.
+  var stage = document.getElementById("stage");
+  var labelEl = document.getElementById("label");
+  var trioEl = document.getElementById("trio");
+  var readoutEl = document.getElementById("readout");
+  var waitEl = document.getElementById("wait");
+  var stickL = document.getElementById("stickL");
+  var stickR = document.getElementById("stickR");
+
+  // Drum layout on the poster (positions are % of the stage).
+  var LAYOUT = [
+    ["kick", 46, 78, 64], ["snare", 46, 42, 60], ["chat", 20, 22, 52], ["ohat", 72, 22, 52],
+    ["tomH", 22, 52, 48], ["tomM", 46, 12, 44], ["tomL", 70, 52, 48], ["ride", 82, 58, 48],
+    ["clap", 10, 74, 44], ["bongoH", 32, 78, 40], ["bongoL", 60, 78, 40], ["cowbell", 84, 78, 40]
+  ];
+  var pads = {};
+  LAYOUT.forEach(function(d){
+    var el = document.createElement("div");
+    el.className = "drum";
+    el.id = "pad-" + d[0];
+    el.textContent = d[0];
+    el.style.left = (d[1] - d[3]/2 * 0.6) + "%";
+    el.style.top = (d[2] - d[3]/2 * 0.6) + "%";
+    el.style.width = d[3] + "px";
+    el.style.height = d[3] + "px";
+    stage.appendChild(el);
+    pads[d[0]] = el;
+  });
+
+  // Decoder: simple synth voices (no samples, no generation logic).
+  var AC = window.AudioContext || window.webkitAudioContext;
+  var ac = null;
+  function ctx(){ if (!ac) { try { ac = new AC(); } catch(e){} } if (ac && ac.state === "suspended") ac.resume(); return ac; }
+  function noiseBuf(c){
+    var len = Math.floor(c.sampleRate * 0.5);
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i=0;i<len;i++) d[i] = Math.random()*2-1;
+    return buf;
+  }
+  var noise = null;
+  function play(kind, vel, when){
+    var c = ctx(); if (!c) return;
+    if (!noise) noise = noiseBuf(c);
+    var t = when || c.currentTime;
+    var v = Math.max(0.05, Math.min(1, vel || 0.8));
+    var out = c.createGain(); out.gain.value = v; out.connect(c.destination);
+    var o, g, f, src;
+    function tone(freq, dur, type, slideTo){
+      o = c.createOscillator(); o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g = c.createGain();
+      g.gain.setValueAtTime(v, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+    }
+    function burst(dur, filterFreq, type){
+      src = c.createBufferSource(); src.buffer = noise;
+      f = c.createBiquadFilter(); f.type = type || "highpass"; f.frequency.value = filterFreq || 6000;
+      g = c.createGain();
+      g.gain.setValueAtTime(v*0.7, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(f); f.connect(g); g.connect(out); src.start(t); src.stop(t + dur + 0.02);
+    }
+    switch(kind){
+      case "kick": tone(150, 0.28, "sine", 48); break;
+      case "snare": burst(0.16, 1800, "bandpass"); tone(190, 0.12, "triangle"); break;
+      case "clap": burst(0.09, 1200, "bandpass"); burst(0.14, 1200, "bandpass"); break;
+      case "chat": burst(0.05, 7500, "highpass"); break;
+      case "ohat": burst(0.28, 7000, "highpass"); break;
+      case "tomH": tone(320, 0.22, "sine", 180); break;
+      case "tomM": tone(220, 0.24, "sine", 130); break;
+      case "tomL": tone(150, 0.28, "sine", 90); break;
+      case "ride": burst(0.4, 5000, "highpass"); tone(420, 0.3, "sine"); break;
+      case "bongoH": tone(420, 0.16, "sine", 300); break;
+      case "bongoL": tone(280, 0.18, "sine", 190); break;
+      case "cowbell": tone(820, 0.18, "square"); tone(1240, 0.14, "square"); break;
+      default: tone(220, 0.15, "triangle"); break;
+    }
+  }
+
+  // Stick hits: animate a stick to the drum that just played.
+  var stickToggle = false;
+  function stickHit(drum){
+    var pad = pads[drum] || pads["snare"];
+    if (!pad) return;
+    var r = pad.getBoundingClientRect();
+    var sr = stage.getBoundingClientRect();
+    var cx = r.left - sr.left + r.width/2;
+    var cy = r.top - sr.top + r.height/2;
+    var stick = stickToggle ? stickR : stickL;
+    stickToggle = !stickToggle;
+    stick.style.left = (cx - 8) + "px";
+    stick.style.top = (cy - 4) + "px";
+    stick.style.transform = "rotate(" + (stick === stickL ? -58 : 58) + "deg)" + (stick === stickR ? " scaleX(-1)" : "");
+    setTimeout(function(){
+      stick.style.transform = "rotate(" + (stick === stickL ? -32 : 32) + "deg)" + (stick === stickR ? " scaleX(-1)" : "");
+    }, 90);
+    pad.classList.add("hit");
+    setTimeout(function(){ pad.classList.remove("hit"); }, 130);
+  }
+
+  // Pattern decoder: receive {bpm, label, trio, pat} and play it on a loop.
+  var cur = null, timer = null, step = 0;
+  var STEP_MS = 150;
+  function show(p){
+    cur = p;
+    waitEl.classList.add("hidden");
+    labelEl.textContent = p.label || "";
+    trioEl.textContent = p.trio ? p.trio.join(" + ") : "";
+    var bpm = p.bpm || 120;
+    STEP_MS = 60000 / bpm / 4;
+    readoutEl.textContent = bpm + " BPM";
+    step = 0;
+    if (timer) clearInterval(timer);
+    ctx();
+    timer = setInterval(tick, STEP_MS);
+  }
+  function tick(){
+    if (!cur || !cur.pat) return;
+    var s = step % 16;
+    readoutEl.textContent = (cur.bpm || 120) + " BPM  ·  step " + (s+1) + "/16";
+    Object.keys(cur.pat).forEach(function(drum){
+      var hits = cur.pat[drum] || [];
+      for (var i=0;i<hits.length;i++){
+        if (hits[i][0] === s){
+          play(drum, hits[i][1]);
+          stickHit(drum);
+        }
+      }
+    });
+    step++;
+  }
+  function take(p){
+    if (!p || !p.pat) return;
+    // Only restart if it is a new pattern (different label or trio).
+    if (cur && cur.label === p.label && JSON.stringify(cur.trio) === JSON.stringify(p.trio) && JSON.stringify(cur.pat) === JSON.stringify(p.pat)) return;
+    show(p);
+  }
+  // Receive patterns the way the real machine sends them.
+  try {
+    var chan = new BroadcastChannel("inyoPattern");
+    chan.onmessage = function(ev){ if (ev.data) take(ev.data); };
+  } catch(e){}
+  window.addEventListener("storage", function(ev){
+    if (ev.key === "inyoPattern"){
+      try { var raw = localStorage.getItem("inyoPattern"); if (raw) take(JSON.parse(raw)); } catch(e){}
+    }
+  });
+  // Poll localStorage too (same-tab writes do not fire storage events).
+  setInterval(function(){
+    try { var raw = localStorage.getItem("inyoPattern"); if (raw) take(JSON.parse(raw)); } catch(e){}
+  }, 1000);
+  // Also accept a pattern in the URL (?p= or #p= JSON/base64).
+  try {
+    var q = new URLSearchParams(location.search);
+    var raw = q.get("p") || (location.hash.indexOf("#p=") === 0 ? location.hash.slice(3) : "");
+    if (raw){
+      try { take(JSON.parse(decodeURIComponent(raw))); }
+      catch(e){ try { take(JSON.parse(atob(raw))); } catch(e2){} }
+    }
+  } catch(e){}
+})();
+</script>
+
+<div id="tosGate" style="position:fixed;inset:0;z-index:99999;background:#0a0014;color:#e8e8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif">
+<h1 style="color:#ffd700;margin-bottom:12px">APPMOSFIERYK</h1>
+<p style="max-width:560px;line-height:1.5;margin-bottom:12px">Terms of Service: This site and the INYOFACEDRUMS beat machine are the property of Daryl Jackson / Rapmosfieryk. Beats generated here are one-of-one works. Listening is free. Commercial use, copying, redistribution, or claiming generated beats as your own requires a license from Rapmosfieryk. By entering you accept these terms.</p>
+<button id="tosAccept" style="background:#ffd700;color:#0a0014;border:0;padding:14px 36px;font-size:18px;font-weight:700;border-radius:10px;cursor:pointer">I ACCEPT — ENTER</button>
+</div>
+<script>
+(function(){var g=document.getElementById('tosGate');
+try{if(localStorage.getItem('appmosfierykTOS')==='1'){g.style.display='none';}}catch(e){}
+document.getElementById('tosAccept').onclick=function(){try{localStorage.setItem('appmosfierykTOS','1');}catch(e){}g.style.display='none';};})();
+</script>
+</body>
+</html>
