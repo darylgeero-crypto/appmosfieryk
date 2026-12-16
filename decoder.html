@@ -207,5 +207,16 @@
   } catch(e){}
 })();
 </script>
+
+<div id="tosGate" style="position:fixed;inset:0;z-index:99999;background:#0a0014;color:#e8e8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif">
+<h1 style="color:#ffd700;margin-bottom:12px">APPMOSFIERYK</h1>
+<p style="max-width:560px;line-height:1.5;margin-bottom:12px">Terms of Service: This site and the INYOFACEDRUMS beat machine are the property of Daryl Jackson / Rapmosfieryk. Beats generated here are one-of-one works. Listening is free. Commercial use, copying, redistribution, or claiming generated beats as your own requires a license from Rapmosfieryk. By entering you accept these terms.</p>
+<button id="tosAccept" style="background:#ffd700;color:#0a0014;border:0;padding:14px 36px;font-size:18px;font-weight:700;border-radius:10px;cursor:pointer">I ACCEPT — ENTER</button>
+</div>
+<script>
+(function(){var g=document.getElementById('tosGate');
+try{if(localStorage.getItem('appmosfierykTOS')==='1'){g.style.display='none';}}catch(e){}
+document.getElementById('tosAccept').onclick=function(){try{localStorage.setItem('appmosfierykTOS','1');}catch(e){}g.style.display='none';};})();
+</script>
 </body>
 </html>
