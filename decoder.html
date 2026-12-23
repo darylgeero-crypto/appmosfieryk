@@ -33,6 +33,11 @@ button,select,input{font:700 14px system-ui;padding:11px 14px;border-radius:9px;
 .cell{height:26px;padding:0;border-radius:5px;border:1px solid rgba(168,85,247,.45);background:#1b0733;cursor:pointer}
 .cell.beat{background:#2a0a4a}.cell.on{background:#ffd700;border-color:#ffd700}
 .cell.now{outline:2px solid #22d3ee;outline-offset:-2px}
+
+.arm{position:absolute;z-index:45;width:min(120px,30vw);height:26px;pointer-events:none;transform-origin:0 50%;
+background:radial-gradient(circle at 12% 50%,#f5deb3 0 6px,transparent 7px),repeating-radial-gradient(circle at 30% 50%,#e9d5ff 0 3px,transparent 4px 14px),linear-gradient(90deg,#f5deb3 0 18%,#9333ea 22%,#6d28d9 100%);
+border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.65);transition:transform .06s}
+.note{position:absolute;z-index:46;pointer-events:none;font-size:26px;color:#ffd700;text-shadow:0 0 10px #a855f7;transition:transform 1s ease-out,opacity 1s ease-out;opacity:1}
 </style></head><body>
 <main>
 <div id="stage"><div class="stick" id="stickL"></div><div class="stick" id="stickR"></div></div>
@@ -178,7 +183,7 @@ function scheduler(){
  var stepDur=60/bpm/4;
  while(nextStepTime<ac.currentTime+.35){scheduleStep(step,nextStepTime);step++;nextStepTime+=stepDur;}
  var now=ac.currentTime;
- while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();stickHit(v.drum);
+ while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();armHit(v.drum);
   readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars();
   DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});}
 }
@@ -265,4 +270,44 @@ grooveBtn.onclick=function(){var on=this.textContent.indexOf("ON")>=0;
  this.textContent="GROOVE PICK: "+(on?"OFF":"ON");this.classList.toggle("on",!on);};
 
 renderGrid();
+
+/* ---- tentacle arms: each arm linked to two drum pads ---- */
+var ARM_MAP={chat:0,kick:0,snare:1,crash:1,clap:2,ride:2,tomH:3,ohat:3,tomM:4,bongoH:4,tomL:5,bongoL:5};
+var ARM_REST=[[20,34,-125],[34,26,-110],[45,38,-95],[66,30,-70],[76,38,-55],[84,48,-40]];
+var arms=[],armTimers=[];
+for(var ai=0;ai<6;ai++){var a=document.createElement("div");a.className="arm";
+ a.style.left=ARM_REST[ai][0]+"%";a.style.top=ARM_REST[ai][1]+"%";
+ a.style.transform="rotate("+ARM_REST[ai][2]+"deg)";stage.appendChild(a);arms.push(a);}
+stickL.style.display="none";stickR.style.display="none";
+var NOTE_GLYPHS=["♪","♫","♬","♩"];
+function floatNote(cx,cy){
+ var el=document.createElement("div");el.className="note";
+ el.textContent=NOTE_GLYPHS[Math.floor(Math.random()*NOTE_GLYPHS.length)];
+ el.style.left=(cx-10+(Math.random()*24-12))+"px";el.style.top=(cy-8)+"px";
+ stage.appendChild(el);
+ requestAnimationFrame(function(){
+  el.style.transform="translate("+(Math.random()*44-22)+"px,-90px) rotate("+(Math.random()*40-20)+"deg)";
+  el.style.opacity="0";});
+ setTimeout(function(){el.remove();},1000);}
+function armHit(drum){
+ var pad=pads[drum]||pads.snare,r=pad.getBoundingClientRect(),sr=stage.getBoundingClientRect();
+ var cx=r.left-sr.left+r.width/2,cy=r.top-sr.top+r.height/2;
+ var idx=(drum in ARM_MAP)?ARM_MAP[drum]:1,arm=arms[idx];
+ /* vanish from where it is, appear on the drum hit */
+ arm.style.transition="none";arm.style.opacity="0";
+ arm.style.left=cx+"px";arm.style.top=cy+"px";
+ var ang=Math.atan2(38-(cy/sr.height*100),50-(cx/sr.width*100))*180/Math.PI;
+ arm.style.transform="rotate("+ang+"deg)";
+ requestAnimationFrame(function(){arm.style.opacity="1";});
+ /* stays .5s, or until the next hit on this arm */
+ clearTimeout(armTimers[idx]);
+ armTimers[idx]=setTimeout(function(){
+  arm.style.opacity="0";
+  arm.style.left=ARM_REST[idx][0]+"%";arm.style.top=ARM_REST[idx][1]+"%";
+  arm.style.transform="rotate("+ARM_REST[idx][2]+"deg)";
+  requestAnimationFrame(function(){arm.style.opacity="1";});
+ },500);
+ pad.classList.add("hit");setTimeout(function(){pad.classList.remove("hit");},160);
+ floatNote(cx,cy);}
+
 </script></body></html>
