@@ -147,6 +147,11 @@ function pickSong(deals){
  var best={};
  deals.slice(0,25).forEach(function(deal,di){
   ["intro","verse","hook","bridge","outro"].forEach(function(part){
+   /* Machine 3 copy always makes the drumbeats for hooks. It can deal a
+      different hook on a new track sometimes, but the picked hook then
+      plays transitionally through every hook in that song. */
+   var src=(deal.sections&&deal.sections[part]&&deal.sections[part].engine)||deal.engine||deal.machine;
+   if(part==="hook"&&src&&+src!==3)return;
    var sec=(deal.sections&&deal.sections[part])||(deal.pat?{pat:deal.pat,melody:deal.melody}:null);
    if(!sec)return;var s=scoreSection(sec);
    if(!best[part]||s>best[part].score)best[part]={score:s,sec:sec,deal:di};});});
@@ -187,7 +192,7 @@ var pending=null;
 function requestTrack(){
  waitEl.classList.remove("hidden");
  waitEl.textContent="Requesting 25 deals from the machine in the vault…";
- var req={type:"inyoDealRequest",genre:genreSel.value||"RND",bpm:+bpmRange.value,deals:25,ts:Date.now()};
+ var req={type:"inyoDealRequest",genre:genreSel.value||"RND",bpm:+bpmRange.value,deals:25,hookEngine:3,hookSource:"machine3",ts:Date.now()};
  pending=req;
  try{new BroadcastChannel("inyoDealRequest").postMessage(req);}catch(e){}
  try{localStorage.setItem("inyoDealRequest",JSON.stringify(req));}catch(e){}
@@ -217,7 +222,6 @@ var gate=document.getElementById("tosGate");
 try{if(localStorage.getItem("appmosfierykTOS")==="1")gate.style.display="none";}catch(e){}
 document.getElementById("tosAccept").onclick=function(){
  try{localStorage.setItem("appmosfierykTOS","1");}catch(e){}gate.style.display="none";audio();};
-renderGrid();
 window.__decoder={pickSong:pickSong,scoreSection:scoreSection,receiveDeals:receiveDeals,form:FORM};
 
 /* ---- DAW underneath: hook sequencer grid, toggles on homepage ---- */
