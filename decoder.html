@@ -14,11 +14,11 @@
   #label { width: 100%; text-align: center; font-size: 15px; color: #f0abfc; margin-bottom: 4px; min-height: 20px; overflow-wrap: anywhere; }
   #trio { width: 100%; text-align: center; font-size: 12px; color: #67e8f9; margin-bottom: 12px; min-height: 16px; overflow-wrap: anywhere; }
   #stage { position: relative; flex: none; width: min(96vw, 560px); height: min(58dvh, 520px); min-height: 340px; }
-   .drum { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(9px, 2.8vw, 12px); font-weight: 700; color: #fff; border: 2px solid #a855f7; background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); box-shadow: 0 0 12px rgba(168,85,247,.5); transition: transform .08s, box-shadow .08s, background .08s; text-align: center; }
+   .drum { position: absolute; z-index:30; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(9px, 2.8vw, 12px); font-weight: 700; color: #fff; border: 2px solid #a855f7; background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); box-shadow: 0 0 12px rgba(168,85,247,.5); transition: transform .08s, box-shadow .08s, background .08s; text-align: center; }
   .drum.hit { transform: translate(-50%, -50%) scale(1.18); background: radial-gradient(circle at 35% 30%, #22d3ee, #0e7490); box-shadow: 0 0 26px rgba(34,211,238,.9); border-color: #22d3ee; }
-  .stick { position: absolute; width: min(90px, 24vw); height: 7px; background: linear-gradient(90deg, #d4a373, #f5deb3); border-radius: 4px; transform-origin: 8px 50%; pointer-events: none; z-index: 5; transition: transform .07s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
-  #stickL { left: 18%; top: 62%; transform: rotate(-32deg); }
-  #stickR { right: 18%; top: 62%; transform: rotate(32deg) scaleX(-1); }
+  .stick { position: absolute; width: min(110px, 28vw); height: 7px; background: linear-gradient(90deg, #d4a373, #f5deb3); border-radius: 4px; transform-origin: 0 50%; pointer-events: none; z-index: 40; transition: transform .07s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  #stickL { left: 18%; top: 62%; transform: rotate(-150deg); }
+  #stickR { left: 82%; top: 62%; transform: rotate(-30deg); }
   #readout { width: 100%; text-align: center; margin-top: 14px; font-size: 13px; color: #a5b4fc; letter-spacing: 1px; min-height: 18px; }
   #wait { width: min(96vw, 560px); margin-top: 12px; border: 1px solid rgba(168,85,247,.55); border-radius: 14px; background: rgba(42,10,74,.72); font-size: 15px; line-height: 1.45; color: #e9d5ff; text-align: center; padding: 14px 16px; }
   #wait.hidden { display: none; }
@@ -131,14 +131,20 @@
     var sr = stage.getBoundingClientRect();
     var cx = r.left - sr.left + r.width/2;
     var cy = r.top - sr.top + r.height/2;
-    var stick = stickToggle ? stickR : stickL;
+    var side = stickToggle ? "R" : "L";
     stickToggle = !stickToggle;
-    stick.style.left = (cx - 8) + "px";
-    stick.style.top = (cy - 4) + "px";
-    stick.style.transform = "rotate(" + (stick === stickL ? -58 : 58) + "deg)" + (stick === stickR ? " scaleX(-1)" : "");
+    var stick = side === "L" ? stickL : stickR;
+    stick.style.left = cx + "px";
+    stick.style.top = cy + "px";
+    stick.style.transform = "rotate(" + (side === "L" ? -165 : -15) + "deg)";
+    requestAnimationFrame(function(){
+      stick.style.transform = "rotate(" + (side === "L" ? -140 : -40) + "deg)";
+    });
     setTimeout(function(){
-      stick.style.transform = "rotate(" + (stick === stickL ? -32 : 32) + "deg)" + (stick === stickR ? " scaleX(-1)" : "");
-    }, 90);
+      stick.style.left = (side === "L" ? "18%" : "82%");
+      stick.style.top = "62%";
+      stick.style.transform = "rotate(" + (side === "L" ? -150 : -30) + "deg)";
+    }, 180);
     pad.classList.add("hit");
     setTimeout(function(){ pad.classList.remove("hit"); }, 130);
   }
