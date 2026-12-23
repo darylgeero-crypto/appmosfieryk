@@ -303,13 +303,7 @@ function armHit(drum){
  var ang=Math.atan2(38-(cy/sr.height*100),50-(cx/sr.width*100))*180/Math.PI;
  arm.style.transform="rotate("+ang+"deg)";
  requestAnimationFrame(function(){arm.style.opacity="1";});
- /* stays .5s, or until the next hit on this arm */
- clearTimeout(armTimers[idx]);
- armTimers[idx]=setTimeout(function(){
-  arm.style.opacity="0";
-  arm.style.left=ARM_REST[idx][0]+"%";arm.style.top=ARM_REST[idx][1]+"%";
-  arm.style.transform="rotate("+ARM_REST[idx][2]+"deg)";
- },500);
+ /* stays on the drum until this arm's next hit */
  pad.classList.add("hit");setTimeout(function(){pad.classList.remove("hit");},160);
  floatNote(cx,cy);turnHead(cx,sr);}
 
