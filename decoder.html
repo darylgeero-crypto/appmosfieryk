@@ -6,21 +6,21 @@
 <title>INYO Mirror — Poster + Decoder</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; }
-  body { background: #0a0014; color: #e8e8ff; font-family: system-ui, sans-serif; overflow: hidden; }
-  #poster { position: relative; width: 100%; height: 100%; background: radial-gradient(ellipse at 50% 30%, #2a0a4a 0%, #0a0014 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; }
-  #title { font-size: 28px; font-weight: 900; letter-spacing: 4px; color: #c084fc; text-shadow: 0 0 18px #a855f7; margin-bottom: 6px; }
-  #subtitle { font-size: 13px; letter-spacing: 2px; color: #22d3ee; margin-bottom: 18px; }
-  #label { font-size: 15px; color: #f0abfc; margin-bottom: 4px; min-height: 20px; }
-  #trio { font-size: 12px; color: #67e8f9; margin-bottom: 16px; min-height: 16px; }
-  #stage { position: relative; width: min(92vw, 560px); height: 300px; }
-  .drum { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; border: 2px solid #a855f7; background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); box-shadow: 0 0 12px rgba(168,85,247,.5); transition: transform .08s, box-shadow .08s, background .08s; text-align: center; }
-  .drum.hit { transform: scale(1.18); background: radial-gradient(circle at 35% 30%, #22d3ee, #0e7490); box-shadow: 0 0 26px rgba(34,211,238,.9); border-color: #22d3ee; }
-  .stick { position: absolute; width: 90px; height: 7px; background: linear-gradient(90deg, #d4a373, #f5deb3); border-radius: 4px; transform-origin: 8px 50%; pointer-events: none; z-index: 5; transition: transform .07s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  html, body { min-height: 100%; }
+  body { background: #0a0014; color: #e8e8ff; font-family: system-ui, sans-serif; overflow-x: hidden; overflow-y: auto; }
+  #poster { position: relative; width: 100%; min-height: 100dvh; padding: max(18px, env(safe-area-inset-top)) 10px max(24px, env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 30%, #2a0a4a 0%, #0a0014 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #title { width: 100%; text-align: center; font-size: clamp(22px, 7.2vw, 34px); font-weight: 900; letter-spacing: clamp(1px, .8vw, 4px); color: #d8b4fe; text-shadow: 0 0 18px #a855f7; margin-bottom: 6px; overflow-wrap: anywhere; }
+  #subtitle { width: 100%; text-align: center; font-size: clamp(10px, 3.2vw, 13px); letter-spacing: 1.5px; line-height: 1.5; color: #67e8f9; margin-bottom: 14px; }
+  #label { width: 100%; text-align: center; font-size: 15px; color: #f0abfc; margin-bottom: 4px; min-height: 20px; overflow-wrap: anywhere; }
+  #trio { width: 100%; text-align: center; font-size: 12px; color: #67e8f9; margin-bottom: 12px; min-height: 16px; overflow-wrap: anywhere; }
+  #stage { position: relative; flex: none; width: min(96vw, 560px); height: min(58dvh, 520px); min-height: 340px; }
+   .drum { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: clamp(9px, 2.8vw, 12px); font-weight: 700; color: #fff; border: 2px solid #a855f7; background: radial-gradient(circle at 35% 30%, #7c3aed, #3b0764); box-shadow: 0 0 12px rgba(168,85,247,.5); transition: transform .08s, box-shadow .08s, background .08s; text-align: center; }
+  .drum.hit { transform: translate(-50%, -50%) scale(1.18); background: radial-gradient(circle at 35% 30%, #22d3ee, #0e7490); box-shadow: 0 0 26px rgba(34,211,238,.9); border-color: #22d3ee; }
+  .stick { position: absolute; width: min(90px, 24vw); height: 7px; background: linear-gradient(90deg, #d4a373, #f5deb3); border-radius: 4px; transform-origin: 8px 50%; pointer-events: none; z-index: 5; transition: transform .07s; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
   #stickL { left: 18%; top: 62%; transform: rotate(-32deg); }
   #stickR { right: 18%; top: 62%; transform: rotate(32deg) scaleX(-1); }
-  #readout { margin-top: 18px; font-size: 13px; color: #a5b4fc; letter-spacing: 1px; min-height: 18px; }
-  #wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10,0,20,.82); z-index: 10; font-size: 16px; color: #c084fc; text-align: center; padding: 20px; }
+  #readout { width: 100%; text-align: center; margin-top: 14px; font-size: 13px; color: #a5b4fc; letter-spacing: 1px; min-height: 18px; }
+  #wait { width: min(96vw, 560px); margin-top: 12px; border: 1px solid rgba(168,85,247,.55); border-radius: 14px; background: rgba(42,10,74,.72); font-size: 15px; line-height: 1.45; color: #e9d5ff; text-align: center; padding: 14px 16px; }
   #wait.hidden { display: none; }
 </style>
 </head>
@@ -53,9 +53,9 @@
 
   // Drum layout on the poster (positions are % of the stage).
   var LAYOUT = [
-    ["kick", 46, 78, 64], ["snare", 46, 42, 60], ["chat", 20, 22, 52], ["ohat", 72, 22, 52],
-    ["tomH", 22, 52, 48], ["tomM", 46, 12, 44], ["tomL", 70, 52, 48], ["ride", 82, 58, 48],
-    ["clap", 10, 74, 44], ["bongoH", 32, 78, 40], ["bongoL", 60, 78, 40], ["cowbell", 84, 78, 40]
+    ["chat", 15, 15, 17], ["tomH", 38, 13, 16], ["tomM", 62, 13, 16], ["ohat", 85, 15, 17],
+    ["clap", 14, 43, 16], ["snare", 38, 42, 18], ["tomL", 62, 42, 17], ["ride", 86, 43, 16],
+    ["bongoH", 22, 72, 16], ["kick", 50, 74, 20], ["bongoL", 78, 72, 16]
   ];
   var pads = {};
   LAYOUT.forEach(function(d){
@@ -63,10 +63,9 @@
     el.className = "drum";
     el.id = "pad-" + d[0];
     el.textContent = d[0];
-    el.style.left = (d[1] - d[3]/2 * 0.6) + "%";
-    el.style.top = (d[2] - d[3]/2 * 0.6) + "%";
-    el.style.width = d[3] + "px";
-    el.style.height = d[3] + "px";
+    el.style.left = d[1] + "%";
+    el.style.top = d[2] + "%";
+    el.style.width = d[3] + "%";
     stage.appendChild(el);
     pads[d[0]] = el;
   });
@@ -119,7 +118,6 @@
       case "ride": burst(0.4, 5000, "highpass"); tone(420, 0.3, "sine"); break;
       case "bongoH": tone(420, 0.16, "sine", 300); break;
       case "bongoL": tone(280, 0.18, "sine", 190); break;
-      case "cowbell": tone(820, 0.18, "square"); tone(1240, 0.14, "square"); break;
       default: tone(220, 0.15, "triangle"); break;
     }
   }
@@ -208,10 +206,10 @@
 })();
 </script>
 
-<div id="tosGate" style="position:fixed;inset:0;z-index:99999;background:#0a0014;color:#e8e8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:system-ui,sans-serif">
-<h1 style="color:#ffd700;margin-bottom:12px">APPMOSFIERYK</h1>
-<p style="max-width:560px;line-height:1.5;margin-bottom:12px">Terms of Service: This site and the INYOFACEDRUMS beat machine are the property of Daryl Jackson / Rapmosfieryk. Beats generated here are one-of-one works. Listening is free. Commercial use, copying, redistribution, or claiming generated beats as your own requires a license from Rapmosfieryk. By entering you accept these terms.</p>
-<button id="tosAccept" style="background:#ffd700;color:#0a0014;border:0;padding:14px 36px;font-size:18px;font-weight:700;border-radius:10px;cursor:pointer">I ACCEPT — ENTER</button>
+<div id="tosGate" style="position:fixed;inset:0;z-index:99999;background:#0a0014;color:#e8e8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));overflow-y:auto;text-align:center;font-family:system-ui,sans-serif">
+<h1 style="color:#ffd700;margin-bottom:12px;font-size:clamp(24px,7vw,36px);letter-spacing:1px;overflow-wrap:anywhere">APPMOSFIERYK</h1>
+<p style="max-width:560px;line-height:1.5;margin-bottom:12px">Terms of Service: This site and the INYOFACEDRUMS beat machine are the property of Daryl Jackson / Rapmosfieryk. Beats played here are one-of-one works. Listening is free. Commercial use, copying, redistribution, or claiming generated beats as your own requires a license from Rapmosfieryk. By entering you accept these terms.</p>
+<button id="tosAccept" style="background:#ffd700;color:#0a0014;border:0;padding:14px 28px;min-height:52px;max-width:100%;font-size:17px;font-weight:700;border-radius:10px;cursor:pointer">I ACCEPT — ENTER</button>
 </div>
 <script>
 (function(){var g=document.getElementById('tosGate');
