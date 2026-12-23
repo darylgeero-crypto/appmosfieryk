@@ -38,6 +38,10 @@ button,select,input{font:700 14px system-ui;padding:11px 14px;border-radius:9px;
 background:radial-gradient(circle at 12% 50%,#f5deb3 0 6px,transparent 7px),repeating-radial-gradient(circle at 30% 50%,#e9d5ff 0 3px,transparent 4px 14px),linear-gradient(90deg,#f5deb3 0 18%,#9333ea 22%,#6d28d9 100%);
 border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.65);transition:transform .06s}
 .note{position:absolute;z-index:46;pointer-events:none;font-size:26px;color:#ffd700;text-shadow:0 0 10px #a855f7;transition:transform 1s ease-out,opacity 1s ease-out;opacity:1}
+
+#head{position:absolute;z-index:20;left:37%;top:6%;width:32%;height:42%;pointer-events:none;
+border-radius:46% 46% 42% 42%;transform-origin:50% 88%;transition:transform .18s ease-out;
+background-repeat:no-repeat;background-size:313% 238%;background-position:54% 10%}
 </style></head><body>
 <main>
 <div id="stage"><div class="stick" id="stickL"></div><div class="stick" id="stickR"></div></div>
@@ -308,6 +312,19 @@ function armHit(drum){
   requestAnimationFrame(function(){arm.style.opacity="1";});
  },500);
  pad.classList.add("hit");setTimeout(function(){pad.classList.remove("hit");},160);
- floatNote(cx,cy);}
+ floatNote(cx,cy);turnHead(cx,sr);}
+
+
+/* ---- head turns toward the side hit ---- */
+var head=document.createElement("div");head.id="head";
+head.style.backgroundImage=getComputedStyle(stage).backgroundImage;
+stage.appendChild(head);
+var headTimer=null;
+function turnHead(cx,sr){
+ var left=cx<sr.width/2;
+ head.style.transform=left?"rotate(-7deg) translateX(-10px) skewY(2deg)"
+                          :"rotate(7deg) translateX(10px) skewY(-2deg)";
+ clearTimeout(headTimer);
+ headTimer=setTimeout(function(){head.style.transform="rotate(0deg) translateX(0)";},500);}
 
 </script></body></html>
