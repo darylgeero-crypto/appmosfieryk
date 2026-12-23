@@ -125,7 +125,10 @@ function playHit(kind,vel,t){if(BANNED.test(kind))return;var v=Math.max(.05,Math
   case "crash":burst(.5,6000,"highpass",v*.8,t);break;
   default:tone(220,.15,"triangle",0,v,t);}}
 /* ---- 25 deals in, best per section out ---- */
-var FORM=[["intro",4],["verse",8],["hook",8],["verse",8],["hook",8],["bridge",4],["hook",8],["outro",4]];
+/* Sequencer pattern from prhyme.onrender.com (machine 3): melody 4 bars,
+   its variation 4 bars, funky hook 8 bars, then a new melody. Hook is
+   machine 3's, transitional through every hook in the song. */
+var FORM=[["intro",4],["verse",4],["verse",4],["hook",8],["verse",4],["verse",4],["hook",8],["bridge",4],["hook",8],["outro",4]];
 function scoreSection(sec){
  /* pocket: snare/clap on 4+12, kick on 0, hats even, space, no pile-ups */
  var pat=sec.pat||{},score=0,steps={};
