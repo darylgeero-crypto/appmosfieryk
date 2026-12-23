@@ -372,17 +372,26 @@ document.getElementById("gridToggle").onclick=function(){
 wave.onclick=function(){document.getElementById("gridToggle").click();};
 function drawWave(pos){
  var ctx=wave.getContext("2d"),W=wave.width,H=wave.height;
- ctx.clearRect(0,0,W,H);ctx.fillStyle="#12042a";ctx.fillRect(0,0,W,H);
+ ctx.clearRect(0,0,W,H);
+ var bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#1b0733");bg.addColorStop(.5,"#2a0a4a");bg.addColorStop(1,"#12042a");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  var sec=currentSec(),density=new Array(64).fill(0);
  if(sec&&sec.pat)Object.keys(sec.pat).forEach(function(k){
   (sec.pat[k]||[]).forEach(function(h){for(var b=0;b<4;b++)density[b*16+h[0]]+=h[1]||.8;});});
  var max=Math.max(1,Math.max.apply(null,density));
+ ctx.shadowBlur=14;
  for(var i=0;i<64;i++){
-  var x=i/64*W,bw=W/64-2,hgt=(density[i]/max)*(H*.82)+4;
-  ctx.fillStyle=i%16===0?"#ffd700":(pos!=null&&i%16===pos?"#22d3ee":"#a855f7");
-  ctx.fillRect(x,(H-hgt)/2,bw,hgt);}
- ctx.fillStyle="rgba(255,215,0,.5)";
- for(var b2=1;b2<4;b2++)ctx.fillRect(b2*W/4,0,2,H);}
+  var x=i/64*W,bw=W/64-2,hgt=(density[i]/max)*(H*.88)+5;
+  var g=ctx.createLinearGradient(0,(H-hgt)/2,0,(H+hgt)/2);
+  if(pos!=null&&i%16===pos){g.addColorStop(0,"#a5f3fc");g.addColorStop(.5,"#22d3ee");g.addColorStop(1,"#0369a1");ctx.shadowColor="#22d3ee";}
+  else if(i%16===0){g.addColorStop(0,"#fef08a");g.addColorStop(.5,"#ffd700");g.addColorStop(1,"#b45309");ctx.shadowColor="#ffd700";}
+  else{g.addColorStop(0,"#e9d5ff");g.addColorStop(.5,"#a855f7");g.addColorStop(1,"#581c87");ctx.shadowColor="#a855f7";}
+  ctx.fillStyle=g;
+  ctx.beginPath();ctx.roundRect(x,(H-hgt)/2,bw,hgt,4);ctx.fill();}
+ ctx.shadowBlur=0;ctx.fillStyle="rgba(255,215,0,.55)";
+ for(var b2=1;b2<4;b2++)ctx.fillRect(b2*W/4,0,2,H);
+ ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(0,H/2,W,1);}
 var _renderGrid=renderGrid;
 renderGrid=function(){_renderGrid();drawWave(null);};
 
