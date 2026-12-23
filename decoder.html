@@ -188,7 +188,7 @@ function scheduler(){
  while(nextStepTime<ac.currentTime+.35){scheduleStep(step,nextStepTime);step++;nextStepTime+=stepDur;}
  var now=ac.currentTime;
  while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();armHit(v.drum);
-  readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars();
+  readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars()+" · "+ladderFor(v.bar);
   DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});}
 }
 function startSong(deals,label){
@@ -319,5 +319,12 @@ function turnHead(cx,sr){
                           :"rotate(7deg) translateX(10px) skewY(-2deg)";
  clearTimeout(headTimer);
  headTimer=setTimeout(function(){head.style.transform="rotate(0deg) translateX(0)";},500);}
+
+
+/* SEQ3 ladder (prhyme sequencer, best of the two): verse complexity climbs
+   beginner->legendary across repeats, variation mirrors the verse, hook
+   stays transitional. Arrangement only — deals still come from the vault. */
+var LADDER=["beginner","intermediate","advanced","super advanced","complex","slightly more complex","supercomplex","legendary"];
+function ladderFor(bar){return LADDER[Math.min(LADDER.length-1,Math.floor(bar/8))];}
 
 </script></body></html>
