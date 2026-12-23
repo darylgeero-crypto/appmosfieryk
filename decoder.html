@@ -23,6 +23,16 @@ button,select,input{font:700 14px system-ui;padding:11px 14px;border-radius:9px;
 #tosGate h1{color:#ffd700;font-size:clamp(24px,7vw,36px)}
 #tosGate p{max-width:560px;line-height:1.5}
 #tosAccept{background:#ffd700;color:#0a0014;border:0;padding:14px 28px;min-height:52px;font-size:17px;font-weight:900;border-radius:10px;cursor:pointer}
+
+#toggles{position:relative;z-index:50;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:min(98vw,900px)}
+#toggles button.on{background:#ffd700;color:#0a0014}
+#daw{position:relative;z-index:50;width:min(98vw,900px);background:rgba(20,4,38,.92);border:1px solid rgba(168,85,247,.6);border-radius:14px;padding:10px;overflow-x:auto}
+#daw h2{font-size:13px;letter-spacing:2px;color:#ffd700;margin-bottom:8px}
+.dawRow{display:grid;grid-template-columns:64px repeat(16,1fr);gap:3px;align-items:center;margin-bottom:3px;min-width:560px}
+.dawRow span{font-size:11px;font-weight:800;color:#c084fc;text-align:right;padding-right:6px}
+.cell{height:26px;padding:0;border-radius:5px;border:1px solid rgba(168,85,247,.45);background:#1b0733;cursor:pointer}
+.cell.beat{background:#2a0a4a}.cell.on{background:#ffd700;border-color:#ffd700}
+.cell.now{outline:2px solid #22d3ee;outline-offset:-2px}
 </style></head><body>
 <main>
 <div id="stage"><div class="stick" id="stickL"></div><div class="stick" id="stickR"></div></div>
@@ -34,6 +44,14 @@ button,select,input{font:700 14px system-ui;padding:11px 14px;border-radius:9px;
 <button id="newBtn">↻ NEW TRACK</button>
 <a id="buy" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&amp;business=darylgeero@gmail.com&amp;item_name=INYOFACEDRUMS+Beat&amp;amount=1.00&amp;currency_code=CAD">PURCHASE NOW — $1 FIRST 100 · 1 PER CUSTOMER</a>
 </div>
+
+<div id="toggles">
+<button data-bars="4" class="barBtn">4</button><button data-bars="8" class="barBtn on">8</button><button data-bars="16" class="barBtn">16</button><button data-bars="24" class="barBtn">24</button>
+<button id="modeBtn">MODE: TRANSITIONAL</button>
+<button id="grooveBtn" class="on">GROOVE PICK: ON</button>
+<button id="hookBtn" class="on">EDITING: HOOK</button>
+</div>
+<section id="daw"><h2>DAW — HOOK SEQUENCER</h2><div id="grid"></div></section>
 <div id="wait">Waiting for the machine in the vault…<br>Tap PLAY: the decoder requests 25 deals, picks the best per section, you hear one song.</div>
 </main>
 <div id="tosGate"><h1>APPMOSFIERYK</h1>
@@ -146,7 +164,7 @@ function scheduleStep(s,t){
  if(!pick)return;var sec=pick.sec,pat=sec.pat||{},pos=s%16;
  Object.keys(pat).forEach(function(drum){(pat[drum]||[]).forEach(function(h){
   if(h[0]===pos&&!BANNED.test(drum)){playHit(drum,h[1],t);
-   visualQ.push({t:t,drum:drum,part:at.part,bar:bar});}});});
+   visualQ.push({t:t,drum:drum,part:at.part,bar:bar,pos:pos});}});});
  (sec.melody||[]).forEach(function(m){if(m[0]===pos)playHit("melody:"+m[1],m[2]||.6,t);});
 }
 function scheduler(){
@@ -154,7 +172,8 @@ function scheduler(){
  while(nextStepTime<ac.currentTime+.35){scheduleStep(step,nextStepTime);step++;nextStepTime+=stepDur;}
  var now=ac.currentTime;
  while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();stickHit(v.drum);
-  readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars();}
+  readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars();
+  DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});}
 }
 function startSong(deals,label){
  song=pickSong(deals);if(!song.hook){waitEl.textContent="The machine sent no usable deals. Tap NEW TRACK to request again.";return;}
@@ -198,5 +217,46 @@ var gate=document.getElementById("tosGate");
 try{if(localStorage.getItem("appmosfierykTOS")==="1")gate.style.display="none";}catch(e){}
 document.getElementById("tosAccept").onclick=function(){
  try{localStorage.setItem("appmosfierykTOS","1");}catch(e){}gate.style.display="none";audio();};
+renderGrid();
 window.__decoder={pickSong:pickSong,scoreSection:scoreSection,receiveDeals:receiveDeals,form:FORM};
+
+/* ---- DAW underneath: hook sequencer grid, toggles on homepage ---- */
+var DAW_ROWS=["kick","snare","clap","chat","ohat","tomH","tomM","tomL","bongoH","bongoL","ride","crash"];
+var editPart="hook",cells={};
+var grid=document.getElementById("grid");
+DAW_ROWS.forEach(function(row){
+ var div=document.createElement("div");div.className="dawRow";
+ div.innerHTML="<span>"+row.toUpperCase()+"</span>";cells[row]=[];
+ for(var s=0;s<16;s++){(function(row,s){
+  var c=document.createElement("button");c.className="cell"+(s%4===0?" beat":"");
+  c.onclick=function(){toggleCell(row,s);};div.appendChild(c);cells[row][s]=c;})(row,s);}
+ grid.appendChild(div);});
+function currentSec(){return song&&song[editPart]?song[editPart].sec:null;}
+function renderGrid(){
+ var sec=currentSec();
+ DAW_ROWS.forEach(function(row){for(var s=0;s<16;s++){
+  var on=sec&&sec.pat&&sec.pat[row]&&sec.pat[row].some(function(h){return h[0]===s;});
+  cells[row][s].classList.toggle("on",!!on);}});}
+function toggleCell(row,s){
+ if(!song){song={};["intro","verse","hook","bridge","outro"].forEach(function(p){
+  song[p]={score:0,deal:0,sec:{pat:{},melody:[]}};});}
+ var sec=currentSec();sec.pat=sec.pat||{};sec.pat[row]=sec.pat[row]||[];
+ var i=sec.pat[row].findIndex(function(h){return h[0]===s;});
+ if(i>=0)sec.pat[row].splice(i,1);else{sec.pat[row].push([s,.9]);audio();playHit(row,.9,ac.currentTime);}
+ renderGrid();}
+var editParts=["hook","verse","intro","bridge","outro"],editIdx=0;
+document.getElementById("hookBtn").onclick=function(){
+ editIdx=(editIdx+1)%editParts.length;editPart=editParts[editIdx];
+ this.textContent="EDITING: "+editPart.toUpperCase();renderGrid();};
+document.querySelectorAll(".barBtn").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll(".barBtn").forEach(function(x){x.classList.remove("on");});
+ b.classList.add("on");var n=+b.getAttribute("data-bars");
+ FORM=FORM.map(function(f){return[f[0],f[0]==="hook"||f[0]==="verse"?n:Math.max(2,n/2)];});};});
+var modeBtn=document.getElementById("modeBtn");
+modeBtn.onclick=function(){this.textContent=this.textContent.indexOf("TRANSITIONAL")>=0?"MODE: RND":"MODE: TRANSITIONAL";};
+var grooveBtn=document.getElementById("grooveBtn");
+grooveBtn.onclick=function(){var on=this.textContent.indexOf("ON")>=0;
+ this.textContent="GROOVE PICK: "+(on?"OFF":"ON");this.classList.toggle("on",!on);};
+
+renderGrid();
 </script></body></html>
