@@ -73,6 +73,14 @@ font:800 clamp(9px,2.6vw,14px) system-ui;line-height:1.1;padding:1px 2px}
 
 .arm{background:none!important;box-shadow:none!important;border-radius:0;height:auto;aspect-ratio:.55;
 background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
+
+#melWave{width:100%;height:56px;display:block;background:#12042a;border-radius:10px;cursor:pointer}
+#melWrap{display:none;margin-top:8px}#melWrap.open{display:block}
+#melGrid{display:grid;grid-template-columns:52px repeat(16,1fr);gap:3px}
+#melGrid .lab{font:800 11px system-ui;color:#c084fc;align-self:center}
+#melGrid button{height:26px;padding:0;background:#2a0a4a;border-radius:5px}
+#melGrid button.on{background:linear-gradient(180deg,#67e8f9,#0891b2)}
+#melGrid button.now{outline:2px solid #ffd700}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -93,6 +101,10 @@ background-size:contain!important;background-repeat:no-repeat!important;backgrou
 </div>
 <section id="daw"><h2>DAW — DRUM SEQUENCE</h2><canvas id="wave" width="880" height="168"></canvas><button id="gridToggle">▾ GRID — expand waveform into sequence grid</button><div id="gridWrap"><div id="grid"></div></div></section>
 
+
+<section id="daw2"><h2>MELODY SEQUENCER</h2><canvas id="melWave" width="880" height="140"></canvas>
+<button id="melToggle" style="width:100%;margin-top:6px">▾ GRID — expand melody waveform into sequence grid</button>
+<div id="melWrap"><div id="melGrid"></div></div></section>
 <section id="liveDaw"><h2>LIVE DAW — RECORD + LYRICS PROMPTER</h2>
 <div id="workflow"><span class="on">1 DEAL</span><span>2 HOOK</span><span>3 RECORD</span><span>4 PROMOTE</span></div>
 <div id="recRow"><button id="recBtn">● RECORD</button><button id="recPlay" disabled>▶ TAKE</button>
@@ -221,6 +233,7 @@ function scheduleStep(s,t){
   if(h[0]===pos&&!BANNED.test(drum)){playHit(drum,h[1],t);
    visualQ.push({t:t,drum:drum,part:at.part,bar:bar,pos:pos});}});});
  (sec.melody||[]).forEach(function(m){if(m[0]===pos)playHit("melody:"+m[1],m[2]||.6,t);});
+ if(window.MEL)MEL_NOTES.forEach(function(n,r){if((MEL[r]||[]).indexOf(pos)>=0)playHit("melody:"+n[1],.45,t);});
 }
 function scheduler(){
  var stepDur=60/bpm/4;
@@ -228,7 +241,7 @@ function scheduler(){
  var now=ac.currentTime;
  while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();armHit(v.drum);
   readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars()+" · "+ladderFor(v.bar);
-  DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});drawWave(v.pos);}
+  DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});drawWave(v.pos);if(window.drawMelWave){drawMelWave(v.pos);MEL_NOTES.forEach(function(n,r){melCells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});}}
 }
 function startSong(deals,label){
  song=pickSong(deals);if(!song.hook){waitEl.textContent="The machine sent no usable deals. Tap NEW TRACK to request again.";return;}
@@ -482,5 +495,41 @@ armHit=function(drum){
  requestAnimationFrame(function(){arm.style.opacity="1";});
  pad.classList.add("hit");setTimeout(function(){pad.classList.remove("hit");},160);
  floatNote(cx,cy);turnHead(cx,sr);};
+
+
+/* ---- melody sequencer: waveform + dropdown grid, plays with the beat ---- */
+var MEL_NOTES=[["C5",523.25],["A4",440],["G4",392],["E4",329.63],["D4",293.66],["C4",261.63]];
+var MEL={0:[0,4,8,12],2:[2,6,10,14],4:[4,12],5:[0,8]};
+var melGrid=document.getElementById("melGrid"),melCells={};
+MEL_NOTES.forEach(function(n,r){
+ var lab=document.createElement("span");lab.className="lab";lab.textContent=n[0];melGrid.appendChild(lab);
+ melCells[r]=[];
+ for(var i=0;i<16;i++){(function(r,i){
+  var b=document.createElement("button");
+  if((MEL[r]||[]).indexOf(i)>=0)b.classList.add("on");
+  b.onclick=function(){b.classList.toggle("on");
+   MEL[r]=MEL[r]||[];var k=MEL[r].indexOf(i);
+   if(k>=0)MEL[r].splice(k,1);else MEL[r].push(i);
+   audio();playHit("melody:"+MEL_NOTES[r][1],.6,ac.currentTime);drawMelWave(null);};
+  melGrid.appendChild(b);melCells[r].push(b);})(r,i);}});
+function drawMelWave(pos){
+ var c=document.getElementById("melWave"),ctx=c.getContext("2d"),W=c.width,H=c.height;
+ ctx.clearRect(0,0,W,H);
+ var bg=ctx.createLinearGradient(0,0,0,H);
+ bg.addColorStop(0,"#082f3a");bg.addColorStop(.5,"#0a3a4a");bg.addColorStop(1,"#041a24");
+ ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.shadowBlur=14;
+ for(var i=0;i<64;i++){
+  var notes=0;Object.keys(MEL).forEach(function(r){if(MEL[r].indexOf(i%16)>=0)notes++;});
+  var hgt=notes*(H*.34)+5,x=i/64*W,bw=W/64-2;
+  var g=ctx.createLinearGradient(0,(H-hgt)/2,0,(H+hgt)/2);
+  if(pos!=null&&i%16===pos){g.addColorStop(0,"#fef08a");g.addColorStop(.5,"#ffd700");g.addColorStop(1,"#b45309");ctx.shadowColor="#ffd700";}
+  else{g.addColorStop(0,"#a5f3fc");g.addColorStop(.5,"#22d3ee");g.addColorStop(1,"#155e75");ctx.shadowColor="#22d3ee";}
+  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(x,(H-hgt)/2,bw,hgt,4);ctx.fill();}
+ ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.35)";ctx.fillRect(0,H/2,W,1);}
+document.getElementById("melToggle").onclick=function(){
+ var open=document.getElementById("melWrap").classList.toggle("open");
+ this.textContent=open?"▴ GRID — collapse melody grid":"▾ GRID — expand melody waveform into sequence grid";};
+document.getElementById("melWave").onclick=function(){document.getElementById("melToggle").click();};
+drawMelWave(null);
 
 </script></body></html>
