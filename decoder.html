@@ -81,6 +81,14 @@ background-size:contain!important;background-repeat:no-repeat!important;backgrou
 #melGrid button{height:26px;padding:0;background:#2a0a4a;border-radius:5px}
 #melGrid button.on{background:linear-gradient(180deg,#67e8f9,#0891b2)}
 #melGrid button.now{outline:2px solid #ffd700}
+
+.boxSel{outline:3px solid #ffd700!important;outline-offset:2px}
+.rh{position:absolute;width:22px;height:22px;z-index:99;background:#ffd700;border:2px solid #0a0014;border-radius:50%;touch-action:none;cursor:nwse-resize}
+.rh-e{right:-11px;top:50%;cursor:ew-resize}.rh-s{bottom:-11px;left:50%;cursor:ns-resize}
+.rh-se{right:-11px;bottom:-11px}.rh-sw{left:-11px;bottom:-11px;cursor:nesw-resize}
+.rh-ne{right:-11px;top:-11px;cursor:nesw-resize}.rh-nw{left:-11px;top:-11px}
+#editBoxes{position:fixed;right:10px;bottom:10px;z-index:200;background:#ffd700;color:#0a0014;font-weight:900}
+.dragging{touch-action:none}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -531,5 +539,55 @@ document.getElementById("melToggle").onclick=function(){
  this.textContent=open?"▴ GRID — collapse melody grid":"▾ GRID — expand melody waveform into sequence grid";};
 document.getElementById("melWave").onclick=function(){document.getElementById("melToggle").click();};
 drawMelWave(null);
+
+
+/* ---- click boxes, move them, resize by edges and corners ---- */
+var editMode=false;
+var editBtn=document.createElement("button");editBtn.id="editBoxes";editBtn.textContent="✥ MOVE BOXES";
+document.body.appendChild(editBtn);
+var BOXES=[stage,document.getElementById("controls"),document.getElementById("daw"),
+ document.getElementById("daw2"),document.getElementById("liveDaw")].filter(Boolean);
+function saveBoxes(){
+ var out=BOXES.map(function(b){return{x:b._bx||0,y:b._by||0,w:b.style.width,h:b.style.height};});
+ try{localStorage.setItem("appmoBoxes",JSON.stringify(out));}catch(e){}}
+try{var saved=JSON.parse(localStorage.getItem("appmoBoxes")||"[]");
+ BOXES.forEach(function(b,i){if(saved[i]){b._bx=saved[i].x;b._by=saved[i].y;
+  if(saved[i].w)b.style.width=saved[i].w;if(saved[i].h)b.style.height=saved[i].h;
+  b.style.transform="translate("+b._bx+"px,"+b._by+"px)";}});}catch(e){}
+function selectBox(b){
+ BOXES.forEach(function(x){x.classList.remove("boxSel");
+  x.querySelectorAll(".rh").forEach(function(h){h.remove();});});
+ if(!b||!editMode)return;b.classList.add("boxSel");
+ ["nw","ne","sw","se","e","s"].forEach(function(dir){
+  var h=document.createElement("div");h.className="rh rh-"+dir;b.appendChild(h);
+  h.addEventListener("pointerdown",function(ev){
+   ev.preventDefault();ev.stopPropagation();
+   var sx=ev.clientX,sy=ev.clientY,w0=b.offsetWidth,h0=b.offsetHeight;
+   function mv(e){
+    if(dir.indexOf("e")>=0)b.style.width=Math.max(180,w0+e.clientX-sx)+"px";
+    if(dir.indexOf("s")>=0)b.style.height=Math.max(60,h0+e.clientY-sy)+"px";
+    if(dir.indexOf("w")>=0){b.style.width=Math.max(180,w0-(e.clientX-sx))+"px";
+     b._bx=(b._bx||0)+(e.clientX-sx);b.style.transform="translate("+b._bx+"px,"+(b._by||0)+"px)";}
+   }
+   function up(){removeEventListener("pointermove",mv);removeEventListener("pointerup",up);saveBoxes();}
+   addEventListener("pointermove",mv);addEventListener("pointerup",up);});});}
+BOXES.forEach(function(b){
+ b.style.position="relative";
+ b.addEventListener("pointerdown",function(ev){
+  if(!editMode)return;
+  if(ev.target.closest("button,select,input,textarea,a,.rh,.pad"))return;
+  selectBox(b);ev.preventDefault();
+  var sx=ev.clientX,sy=ev.clientY,x0=b._bx||0,y0=b._by||0;
+  b.classList.add("dragging");
+  function mv(e){b._bx=x0+e.clientX-sx;b._by=y0+e.clientY-sy;
+   b.style.transform="translate("+b._bx+"px,"+b._by+"px)";}
+  function up(){b.classList.remove("dragging");
+   removeEventListener("pointermove",mv);removeEventListener("pointerup",up);saveBoxes();}
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);});
+ b.addEventListener("click",function(){if(editMode)selectBox(b);});});
+editBtn.onclick=function(){
+ editMode=!editMode;
+ editBtn.textContent=editMode?"✓ DONE MOVING":"✥ MOVE BOXES";
+ if(!editMode)selectBox(null);};
 
 </script></body></html>
