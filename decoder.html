@@ -42,6 +42,10 @@ border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.65);transition:transform .0
 #head{position:absolute;z-index:20;left:37%;top:6%;width:32%;height:42%;pointer-events:none;
 border-radius:46% 46% 42% 42%;transform-origin:50% 88%;transition:transform .18s ease-out;
 background-repeat:no-repeat;background-size:313% 238%;background-position:54% 10%}
+
+#wave{width:100%;height:84px;display:block;background:#12042a;border-radius:10px;cursor:pointer}
+#gridWrap{display:none;margin-top:8px}#gridWrap.open{display:block}
+#gridToggle{width:100%;margin-top:6px}
 </style></head><body>
 <main>
 <div id="stage"></div>
@@ -60,7 +64,7 @@ background-repeat:no-repeat;background-size:313% 238%;background-position:54% 10
 <button id="grooveBtn" class="on">GROOVE PICK: ON</button>
 <button id="hookBtn" class="on">EDITING: HOOK</button>
 </div>
-<section id="daw"><h2>DAW — HOOK SEQUENCER</h2><div id="grid"></div></section>
+<section id="daw"><h2>DAW — DRUM SEQUENCE</h2><canvas id="wave" width="880" height="168"></canvas><button id="gridToggle">▾ GRID — expand waveform into sequence grid</button><div id="gridWrap"><div id="grid"></div></div></section>
 <div id="wait">Waiting for the machine in the vault…<br>Tap PLAY: the decoder requests 25 deals, picks the best per section, you hear one song.</div>
 </main>
 <div id="tosGate"><h1>APPMOSFIERYK</h1>
@@ -189,7 +193,7 @@ function scheduler(){
  var now=ac.currentTime;
  while(visualQ.length&&visualQ[0].t<=now){var v=visualQ.shift();armHit(v.drum);
   readout.textContent=bpm+" BPM · "+v.part.toUpperCase()+" · bar "+(v.bar+1)+"/"+formBars()+" · "+ladderFor(v.bar);
-  DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});}
+  DAW_ROWS.forEach(function(r){cells[r].forEach(function(c,i){c.classList.toggle("now",i===v.pos);});});drawWave(v.pos);}
 }
 function startSong(deals,label){
  song=pickSong(deals);if(!song.hook){waitEl.textContent="The machine sent no usable deals. Tap NEW TRACK to request again.";return;}
@@ -327,4 +331,28 @@ function turnHead(cx,sr){
 var LADDER=["beginner","intermediate","advanced","super advanced","complex","slightly more complex","supercomplex","legendary"];
 function ladderFor(bar){return LADDER[Math.min(LADDER.length-1,Math.floor(bar/8))];}
 
+
+/* ---- waveform first, dropdown grid expands it ---- */
+var wave=document.getElementById("wave"),gridWrap=document.getElementById("gridWrap");
+document.getElementById("gridToggle").onclick=function(){
+ var open=gridWrap.classList.toggle("open");
+ this.textContent=open?"▴ GRID — collapse sequence grid":"▾ GRID — expand waveform into sequence grid";};
+wave.onclick=function(){document.getElementById("gridToggle").click();};
+function drawWave(pos){
+ var ctx=wave.getContext("2d"),W=wave.width,H=wave.height;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle="#12042a";ctx.fillRect(0,0,W,H);
+ var sec=currentSec(),density=new Array(64).fill(0);
+ if(sec&&sec.pat)Object.keys(sec.pat).forEach(function(k){
+  (sec.pat[k]||[]).forEach(function(h){for(var b=0;b<4;b++)density[b*16+h[0]]+=h[1]||.8;});});
+ var max=Math.max(1,Math.max.apply(null,density));
+ for(var i=0;i<64;i++){
+  var x=i/64*W,bw=W/64-2,hgt=(density[i]/max)*(H*.82)+4;
+  ctx.fillStyle=i%16===0?"#ffd700":(pos!=null&&i%16===pos?"#22d3ee":"#a855f7");
+  ctx.fillRect(x,(H-hgt)/2,bw,hgt);}
+ ctx.fillStyle="rgba(255,215,0,.5)";
+ for(var b2=1;b2<4;b2++)ctx.fillRect(b2*W/4,0,2,H);}
+var _renderGrid=renderGrid;
+renderGrid=function(){_renderGrid();drawWave(null);};
+
+drawWave(null);
 </script></body></html>
