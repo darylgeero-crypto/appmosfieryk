@@ -57,6 +57,19 @@ font:800 clamp(9px,2.6vw,14px) system-ui;line-height:1.1;padding:1px 2px}
 .pp-mel{left:1.6%;top:36.4%}.pp-dt{left:1.6%;top:44.2%}.pp-alt{left:1.6%;top:52%}
 .pp-rand{left:1.6%;top:59.8%}.pp-inst{left:1.6%;top:67.6%}.pp-bpm{left:1.6%;top:75.4%}
 .pp-bank{left:1.6%;top:83.2%;height:12.6%}.pp-run{left:75%;top:75.4%;width:23.5%}
+
+#liveDaw{position:relative;z-index:50;width:min(98vw,900px);background:rgba(20,4,38,.92);border:1px solid rgba(168,85,247,.6);border-radius:14px;padding:12px}
+#liveDaw h2{font-size:13px;letter-spacing:2px;color:#ffd700;margin-bottom:8px}
+#workflow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#workflow span{flex:1;text-align:center;padding:8px 4px;border-radius:8px;background:#2a0a4a;color:#c084fc;font:800 12px system-ui}
+#workflow span.on{background:#ffd700;color:#0a0014}
+#recRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#recBtn{background:#dc2626;color:#fff;font-weight:900}
+#recBtn.recording{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.45}}
+#lyrics{width:100%;min-height:90px;background:#12042a;color:#e8e8ff;border:1px solid #a855f7;border-radius:10px;padding:10px;font:600 15px system-ui}
+#prompter{height:120px;overflow:hidden;background:#000;border:1px solid #ffd700;border-radius:10px;margin-top:8px;position:relative}
+#promptText{position:absolute;left:0;right:0;top:100%;text-align:center;color:#ffd700;font:900 28px/1.5 system-ui;padding:0 16px;white-space:pre-wrap}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -76,6 +89,14 @@ font:800 clamp(9px,2.6vw,14px) system-ui;line-height:1.1;padding:1px 2px}
 <button id="hookBtn" class="on">EDITING: HOOK</button>
 </div>
 <section id="daw"><h2>DAW — DRUM SEQUENCE</h2><canvas id="wave" width="880" height="168"></canvas><button id="gridToggle">▾ GRID — expand waveform into sequence grid</button><div id="gridWrap"><div id="grid"></div></div></section>
+
+<section id="liveDaw"><h2>LIVE DAW — RECORD + LYRICS PROMPTER</h2>
+<div id="workflow"><span class="on">1 DEAL</span><span>2 HOOK</span><span>3 RECORD</span><span>4 PROMOTE</span></div>
+<div id="recRow"><button id="recBtn">● RECORD</button><button id="recPlay" disabled>▶ TAKE</button>
+<a id="recDl" style="display:none;color:#ffd700;font-weight:900">⬇ DOWNLOAD TAKE</a><span id="recState">mic ready when you tap record</span></div>
+<textarea id="lyrics" placeholder="Lyrics prompter — paste lyrics, or prompt: generate complex intelligible Lyrics with internal multi syllabic rhyme structures puns plays on words and punchlines storylines and characters"></textarea>
+<div id="recRow"><button id="promptBtn">▶ PROMPTER</button><button id="promptStop">■ STOP PROMPTER</button></div>
+<div id="prompter"><div id="promptText"></div></div></section>
 <div id="wait">Waiting for the machine in the vault…<br>Tap PLAY: the decoder requests 25 deals, picks the best per section, you hear one song.</div>
 </main>
 <div id="tosGate"><h1>APPMOSFIERYK</h1>
@@ -395,5 +416,38 @@ chip("pp-bank","LOOP BANK",VAULT_DEALS.length+" machine-3 deals",function(b){
 var RUNS=["FOREVER","10 GENS","25 GENS","50 GENS","100 GENS","200 GENS"],ri=0;
 chip("pp-run","RUN: FOREVER","",function(b){
  ri=(ri+1)%RUNS.length;b.innerHTML="RUN: "+RUNS[ri]+"<small></small>";});
+
+
+/* ---- live DAW: record + lyrics prompter ---- */
+var rec=null,recChunks=[],recUrl=null;
+document.getElementById("recBtn").onclick=function(){
+ var btn=this,state=document.getElementById("recState");
+ if(rec&&rec.state==="recording"){rec.stop();return;}
+ if(!navigator.mediaDevices||!window.MediaRecorder){state.textContent="mic recording not available in this browser";return;}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+  recChunks=[];rec=new MediaRecorder(stream);
+  rec.ondataavailable=function(e){if(e.data.size)recChunks.push(e.data);};
+  rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop();});
+   btn.textContent="● RECORD";btn.classList.remove("recording");
+   var blob=new Blob(recChunks,{type:rec.mimeType||"audio/webm"});
+   if(recUrl)URL.revokeObjectURL(recUrl);recUrl=URL.createObjectURL(blob);
+   document.getElementById("recPlay").disabled=false;
+   var dl=document.getElementById("recDl");dl.href=recUrl;dl.download="rapmosfieryk-take.webm";dl.style.display="inline";
+   state.textContent="take saved — play it or download";};
+  rec.start();btn.textContent="■ STOP REC";btn.classList.add("recording");
+  state.textContent="recording… sing over the beat";})
+ .catch(function(){state.textContent="mic permission denied";});};
+document.getElementById("recPlay").onclick=function(){if(recUrl)new Audio(recUrl).play();};
+var promptAnim=null;
+document.getElementById("promptBtn").onclick=function(){
+ var txt=document.getElementById("lyrics").value.trim()||"INYOFACEDRUMS\nHit it!";
+ var el=document.getElementById("promptText");el.textContent=txt;
+ var box=document.getElementById("prompter"),start=null;
+ var dur=Math.max(8000,txt.split(/\s+/).length/(bpm/60)*900);
+ function step(ts){if(!start)start=ts;var p=(ts-start)/dur;
+  el.style.top=(100-p*220)+"%";
+  if(p<1)promptAnim=requestAnimationFrame(step);}
+ cancelAnimationFrame(promptAnim);promptAnim=requestAnimationFrame(step);};
+document.getElementById("promptStop").onclick=function(){cancelAnimationFrame(promptAnim);};
 
 </script></body></html>
