@@ -684,6 +684,12 @@ document.querySelectorAll("#featNav button").forEach(function(b){
 var gp=document.getElementById("genPlay");
 if(gp){gp.style.transform="";gp._bx=0;gp._by=0;}
 
+
+/* boxes stay where Daryl puts them: save during drag and on leave */
+window.addEventListener("beforeunload",function(){try{saveBoxes();}catch(e){}});
+document.addEventListener("pointermove",function(){
+ if(document.body.classList.contains("editing")){try{saveBoxes();}catch(e){}}});
+
 </script><script>
 /* Rokdabus poster clickable in edit mode, top layer handles */
 var _editBtn=document.getElementById("editBoxes");
