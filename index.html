@@ -87,7 +87,7 @@ background-size:contain!important;background-repeat:no-repeat!important;backgrou
 .rh-e{right:-11px;top:50%;cursor:ew-resize}.rh-s{bottom:-11px;left:50%;cursor:ns-resize}
 .rh-se{right:-11px;bottom:-11px}.rh-sw{left:-11px;bottom:-11px;cursor:nesw-resize}
 .rh-ne{right:-11px;top:-11px;cursor:nesw-resize}.rh-nw{left:-11px;top:-11px}
-#editBoxes{position:fixed;right:10px;bottom:10px;z-index:200;background:#ffd700;color:#0a0014;font-weight:900}
+#editBoxes{position:fixed;right:10px;bottom:10px;z-index:2147483647;background:#ffd700;color:#0a0014;font-weight:900}
 .dragging{touch-action:none}
 
 button,.pp,section{overflow:visible!important}
@@ -644,12 +644,19 @@ BTNS.forEach(function(b){
 /* layout reset: bring every box and button back */
 var resetBtn=document.createElement("button");
 resetBtn.textContent="↺ RESET LAYOUT";
-resetBtn.style.cssText="position:fixed;left:10px;bottom:10px;z-index:200;background:#22d3ee;color:#0a0014;font-weight:900";
+resetBtn.style.cssText="position:fixed;left:10px;bottom:10px;z-index:2147483647;background:#22d3ee;color:#0a0014;font-weight:900";
 document.body.appendChild(resetBtn);
 resetBtn.onclick=function(){
  try{localStorage.removeItem("appmoBoxes");localStorage.removeItem("appmoBtns");}catch(e){}
  BOXES.concat(BTNS).forEach(function(b){b._bx=0;b._by=0;
   b.style.transform="";b.style.width="";b.style.height="";});
  selectBox(null);};
+
+
+/* editor buttons top layer, above TOS gate and everything */
+["editBoxes","resetLayout"].forEach(function(id){
+ var b=document.getElementById(id);if(!b)return;
+ b.style.zIndex="2147483647";b.style.position="fixed";
+ document.documentElement.appendChild(b);});
 
 </script></body></html>
