@@ -89,6 +89,9 @@ background-size:contain!important;background-repeat:no-repeat!important;backgrou
 .rh-ne{right:-11px;top:-11px;cursor:nesw-resize}.rh-nw{left:-11px;top:-11px}
 #editBoxes{position:fixed;right:10px;bottom:10px;z-index:200;background:#ffd700;color:#0a0014;font-weight:900}
 .dragging{touch-action:none}
+
+button,.pp,section{overflow:visible!important}
+.boxSel{z-index:120!important}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -622,5 +625,31 @@ var _req=requestTrack;requestTrack=function(){audio();
  if(ac.state==="suspended")ac.resume();
  playHit("kick",.9,ac.currentTime);playHit("snare",.7,ac.currentTime+.12);
  _req();};
+
+
+/* ---- button move v2: pointer capture drag, handles resize ---- */
+BTNS.forEach(function(b){
+ b.addEventListener("pointerdown",function(ev){
+  if(!editMode||ev.target.closest(".rh"))return;
+  ev.preventDefault();ev.stopPropagation();selectBox(b);
+  try{b.setPointerCapture(ev.pointerId);}catch(e){}
+  var sx=ev.clientX,sy=ev.clientY,x0=b._bx||0,y0=b._by||0;
+  function mv(e){b._bx=x0+e.clientX-sx;b._by=y0+e.clientY-sy;
+   b.style.transform="translate("+b._bx+"px,"+b._by+"px)";}
+  function up(){b.removeEventListener("pointermove",mv);
+   b.removeEventListener("pointerup",up);saveBtns();}
+  b.addEventListener("pointermove",mv);b.addEventListener("pointerup",up);},true);});
+
+
+/* layout reset: bring every box and button back */
+var resetBtn=document.createElement("button");
+resetBtn.textContent="↺ RESET LAYOUT";
+resetBtn.style.cssText="position:fixed;left:10px;bottom:10px;z-index:200;background:#22d3ee;color:#0a0014;font-weight:900";
+document.body.appendChild(resetBtn);
+resetBtn.onclick=function(){
+ try{localStorage.removeItem("appmoBoxes");localStorage.removeItem("appmoBtns");}catch(e){}
+ BOXES.concat(BTNS).forEach(function(b){b._bx=0;b._by=0;
+  b.style.transform="";b.style.width="";b.style.height="";});
+ selectBox(null);};
 
 </script></body></html>
