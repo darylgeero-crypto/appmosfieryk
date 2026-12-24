@@ -566,8 +566,8 @@ var BOXES=[stage,document.getElementById("controls"),document.getElementById("da
  document.getElementById("daw2"),document.getElementById("liveDaw")].filter(Boolean);
 function saveBoxes(){
  var out=BOXES.map(function(b){return{x:b._bx||0,y:b._by||0,w:b.style.width,h:b.style.height};});
- try{localStorage.setItem("appmoBoxes",JSON.stringify(out));}catch(e){}}
-try{var saved=JSON.parse(localStorage.getItem("appmoBoxes")||"[]");
+ try{localStorage.setItem("appmoBoxes2",JSON.stringify(out));}catch(e){}}
+try{var saved=JSON.parse(localStorage.getItem("appmoBoxes2")||"[]");
  BOXES.forEach(function(b,i){if(saved[i]){b._bx=saved[i].x;b._by=saved[i].y;
   if(saved[i].w)b.style.width=saved[i].w;if(saved[i].h)b.style.height=saved[i].h;
   b.style.transform="translate("+b._bx+"px,"+b._by+"px)";}});}catch(e){}
@@ -610,12 +610,12 @@ editBtn.onclick=function(){
 
 /* ---- buttons move and resize the same way in MOVE BOXES mode ---- */
 var BTNS=Array.from(document.querySelectorAll("button")).filter(function(b){return b.id!=="editBoxes";});
-try{var savedB=JSON.parse(localStorage.getItem("appmoBtns")||"[]");
+try{var savedB=JSON.parse(localStorage.getItem("appmoBtns2")||"[]");
  BTNS.forEach(function(b,i){if(savedB[i]){b._bx=savedB[i].x;b._by=savedB[i].y;
   if(savedB[i].w)b.style.width=savedB[i].w;if(savedB[i].h)b.style.height=savedB[i].h;
   b.style.transform="translate("+b._bx+"px,"+b._by+"px)";}});}catch(e){}
 function saveBtns(){
- try{localStorage.setItem("appmoBtns",JSON.stringify(BTNS.map(function(b){
+ try{localStorage.setItem("appmoBtns2",JSON.stringify(BTNS.map(function(b){
   return{x:b._bx||0,y:b._by||0,w:b.style.width,h:b.style.height};})));}catch(e){}}
 BTNS.forEach(function(b){
  if(getComputedStyle(b).position==="static")b.style.position="relative";
@@ -661,7 +661,7 @@ resetBtn.textContent="↺ RESET LAYOUT";
 resetBtn.style.cssText="position:fixed;left:10px;bottom:10px;z-index:2147483647;background:#22d3ee;color:#0a0014;font-weight:900";
 document.body.appendChild(resetBtn);
 resetBtn.onclick=function(){
- try{localStorage.removeItem("appmoBoxes");localStorage.removeItem("appmoBtns");}catch(e){}
+ try{localStorage.removeItem("appmoBoxes2");localStorage.removeItem("appmoBtns2");}catch(e){}
  BOXES.concat(BTNS).forEach(function(b){b._bx=0;b._by=0;
   b.style.transform="";b.style.width="";b.style.height="";});
  selectBox(null);};
@@ -678,6 +678,11 @@ document.querySelectorAll("#featNav button").forEach(function(b){
  b.onclick=function(){
   document.querySelectorAll(".featPanel").forEach(function(p){p.classList.remove("open");});
   document.getElementById("fp"+b.dataset.f).classList.add("open");};});
+
+
+/* generate button pinned in poster, never flies off */
+var gp=document.getElementById("genPlay");
+if(gp){gp.style.transform="";gp._bx=0;gp._by=0;}
 
 </script><script>
 /* Rokdabus poster clickable in edit mode, top layer handles */
