@@ -106,6 +106,13 @@ body.editing #poster *,body.editing #stage *{pointer-events:auto!important}
 #roxdabust{position:relative;z-index:50;width:min(98vw,900px);background:rgba(20,4,38,.92);border:1px solid #ffd700;border-radius:14px;padding:12px;text-align:center}
 #roxImg{width:min(70vw,420px);aspect-ratio:1;border-radius:50%;margin:0 auto;background-size:280% 200%;background-position:52% 8%;box-shadow:0 0 34px rgba(168,85,247,.8);animation:roxBob 1.2s ease-in-out infinite alternate}
 @keyframes roxBob{from{transform:rotate(-2deg)}to{transform:rotate(2deg) translateY(-4px)}}
+
+#duo{display:flex;gap:8px;width:min(98vw,1100px);align-items:flex-start}
+#duo #stage{flex:1 1 50%;width:auto}
+#duo #roxdabust{flex:1 1 50%;width:auto}
+#gridWrap.open,#melWrap.open{position:absolute;left:0;right:0;top:0;z-index:500;background:rgba(10,0,20,.96);border:2px solid #ffd700;border-radius:12px;padding:10px}
+#daw,#daw2{position:relative}
+@media(max-width:640px){#duo{flex-direction:row}#roxImg{width:38vw}}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -704,6 +711,16 @@ document.addEventListener("pointermove",function(){
   var row=document.createElement("div");row.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
   g[1].forEach(function(name){if(btns[name]){btns[name].style.flex="1 1 30%";row.appendChild(btns[name]);}});
   nav.appendChild(row);});
+})();
+
+
+/* Roctobus and Roxdabust side by side, grids drop over poster */
+(function(){
+ var duo=document.createElement("div");duo.id="duo";
+ var stageEl=document.getElementById("stage"),rox=document.getElementById("roxdabust");
+ if(stageEl&&rox&&stageEl.parentNode){
+  stageEl.parentNode.insertBefore(duo,stageEl);
+  duo.appendChild(stageEl);duo.appendChild(rox);}
 })();
 
 </script><script>
