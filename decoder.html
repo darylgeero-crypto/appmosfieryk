@@ -95,6 +95,13 @@ button,.pp,section{overflow:visible!important}
 
 body.editing #poster,body.editing .poster,body.editing #stage{pointer-events:auto!important;cursor:move!important}
 body.editing #poster *,body.editing #stage *{pointer-events:auto!important}
+
+#features{position:relative;z-index:50;width:min(98vw,900px);background:rgba(20,4,38,.92);border:1px solid rgba(168,85,247,.6);border-radius:14px;padding:12px}
+#featNav{display:flex;gap:6px;flex-wrap:wrap}
+#featNav button{flex:1 1 30%}
+.featPanel{display:none;margin-top:10px;color:#e8e8ff;line-height:1.5}
+.featPanel.open{display:block}
+.featPanel a{color:#ffd700;font-weight:900}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -126,7 +133,7 @@ body.editing #poster *,body.editing #stage *{pointer-events:auto!important}
 <textarea id="lyrics" placeholder="Lyrics prompter — paste lyrics, or prompt: generate complex intelligible Lyrics with internal multi syllabic rhyme structures puns plays on words and punchlines storylines and characters"></textarea>
 <div id="recRow"><button id="promptBtn">▶ PROMPTER</button><button id="promptStop">■ STOP PROMPTER</button></div>
 <div id="prompter"><div id="promptText"></div></div></section>
-<div id="wait">Waiting for the machine in the vault…<br>Tap PLAY: the decoder requests 25 deals, picks the best per section, you hear one song.</div>
+<section id='features'><h2>FEATURES</h2><div id='featNav'><button data-f='0'>✍ LYRICS GEN</button><button data-f='1'>🤝 SOCIAL</button><button data-f='2'>◉ MASTER</button><button data-f='3'>🌐 DISTRIBUTE</button><button data-f='4'>🎬 VIDEO</button><button data-f='5'>🏙 STORE</button><button data-f='6'>♾️ INFINITE MIX</button><button data-f='7'>🎧 PLAYER</button><button data-f='8'>📚 TUTORIALS</button><button data-f='9'>🧾 REGISTER</button><button data-f='10'>💎 PRICING</button><button data-f='11'>❓ HELP</button></div><div class='featPanel' id='fp0'><b>✍ LYRICS GEN</b><br>Complex intelligible lyrics, internal multi-syllabic rhymes, puns, punchlines, storylines and characters. Write in the prompter above, record over the beat.</div><div class='featPanel' id='fp1'><b>🤝 SOCIAL</b><br>Find your collab. <a href='https://www.instagram.com/daryl61751/'>Instagram</a> · <a href='https://www.youtube.com/@rapmosfieryk2000'>YouTube</a> · free beat for a shoutout.</div><div class='featPanel' id='fp2'><b>◉ MASTER</b><br>Same volume through the track, no loud spot, no whole-mix limiter. Mastered −16 loudness, peak capped.</div><div class='featPanel' id='fp3'><b>🌐 DISTRIBUTE</b><br><a href='https://www.soundclick.com/DarylJackson'>SoundClick</a> · <a href='https://www.youtube.com/@rapmosfieryk2000'>YouTube</a> · Gumroad store.</div><div class='featPanel' id='fp4'><b>🎬 VIDEO</b><br>Live backgrounds $2/video. Poster videos for every drumloop.</div><div class='featPanel' id='fp5'><b>🏙 STORE</b><br>INYO loops $25, one-of-one, sells once. <a href='https://darylgeero.gumroad.com/'>Gumroad store</a> · $1 first 100 purchase on the poster.</div><div class='featPanel' id='fp6'><b>♾️ INFINITE MIX</b><br>Roctobus endless DJ set — new track deals continuously, hook transitional.</div><div class='featPanel' id='fp7'><b>🎧 PLAYER</b><br>Rapmosfieryk tracks, your queue. <a href='https://www.youtube.com/@rapmosfieryk2000'>Listen on YouTube</a>.</div><div class='featPanel' id='fp8'><b>📚 TUTORIALS</b><br>Learn the whole studio in order: deal, hook, record, promote.</div><div class='featPanel' id='fp9'><b>🧾 REGISTER</b><br>Public ledger, 1 of 1. Every INYO loop registered, every 4 bars one-of-one.</div><div class='featPanel' id='fp10'><b>💎 PRICING</b><br>$1 first 100 · 1 per customer. INYO loops $25. Live backgrounds $2/video.</div><div class='featPanel' id='fp11'><b>❓ HELP</b><br>Tap PLAY, deal a new track, record a take, download it. Edit page with MOVE BOXES.</div></section><div id="wait">Waiting for the machine in the vault…<br>Tap PLAY: the decoder requests 25 deals, picks the best per section, you hear one song.</div>
 </main>
 <div id="tosGate"><h1>APPMOSFIERYK</h1>
 <p>Terms of Service: This site and the INYOFACEDRUMS beat machine are the property of Daryl Jackson / Rapmosfieryk. Beats played here are one-of-one works. Listening is free. Commercial use, copying, redistribution, or claiming generated beats as your own requires a license from Rapmosfieryk. By entering you accept these terms.</p>
@@ -661,6 +668,12 @@ resetBtn.onclick=function(){
  var b=document.getElementById(id);if(!b)return;
  b.style.zIndex="2147483647";b.style.position="fixed";
  document.documentElement.appendChild(b);});
+
+
+document.querySelectorAll("#featNav button").forEach(function(b){
+ b.onclick=function(){
+  document.querySelectorAll(".featPanel").forEach(function(p){p.classList.remove("open");});
+  document.getElementById("fp"+b.dataset.f).classList.add("open");};});
 
 </script><script>
 /* Rokdabus poster clickable in edit mode, top layer handles */
