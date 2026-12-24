@@ -92,6 +92,9 @@ background-size:contain!important;background-repeat:no-repeat!important;backgrou
 
 button,.pp,section{overflow:visible!important}
 .boxSel{z-index:120!important}
+
+body.editing #poster,body.editing .poster,body.editing #stage{pointer-events:auto!important;cursor:move!important}
+body.editing #poster *,body.editing #stage *{pointer-events:auto!important}
 </style></head><body>
 <main>
 <div id="stage"><button id="genPlay" aria-label="Generate and play"></button></div>
@@ -659,4 +662,22 @@ resetBtn.onclick=function(){
  b.style.zIndex="2147483647";b.style.position="fixed";
  document.documentElement.appendChild(b);});
 
+</script><script>
+/* Rokdabus poster clickable in edit mode, top layer handles */
+var _editBtn=document.getElementById("editBoxes");
+if(_editBtn){var _old=_editBtn.onclick;
+ _editBtn.onclick=function(){_old&&_old();
+  document.body.classList.toggle("editing",_editBtn.textContent.indexOf("DONE")>=0);};}
+document.addEventListener("pointerdown",function(ev){
+ if(!document.body.classList.contains("editing"))return;
+ var poster=ev.target.closest("#poster,.poster,#stage");
+ if(!poster||ev.target.closest("button,select,input,.rh,#editBoxes,#resetLayout"))return;
+ ev.preventDefault();ev.stopPropagation();
+ if(window.selectBox)selectBox(poster);
+ poster.classList.add("boxSel");
+ var sx=ev.clientX,sy=ev.clientY,x0=poster._bx||0,y0=poster._by||0;
+ function mv(m){poster._bx=x0+m.clientX-sx;poster._by=y0+m.clientY-sy;
+  poster.style.transform="translate("+poster._bx+"px,"+poster._by+"px)";}
+ function up(){removeEventListener("pointermove",mv);removeEventListener("pointerup",up);}
+ addEventListener("pointermove",mv);addEventListener("pointerup",up);},true);
 </script></body></html>
