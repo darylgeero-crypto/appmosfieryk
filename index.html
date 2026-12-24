@@ -159,7 +159,7 @@ function stickHit(drum){
 }
 /* ---- decoder voices (playback only) ---- */
 var AC=window.AudioContext||window.webkitAudioContext,ac=null,master=null,noise=null;
-function audio(){if(!ac){ac=new AC();master=ac.createGain();master.gain.value=.9;
+function audio(){if(!ac){ac=new AC();master=ac.createGain();master.gain.value=1;
  var comp=ac.createDynamicsCompressor();master.connect(comp);comp.connect(ac.destination);
  var len=ac.sampleRate*.5;noise=ac.createBuffer(1,len,ac.sampleRate);
  var d=noise.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;}
@@ -176,7 +176,7 @@ function burst(dur,freq,type,vel,t){var s=ac.createBufferSource();s.buffer=noise
  s.connect(f);f.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);}
 var BANNED=/cowbell|agogo|metal|steel|triangle/i;
 function playHit(kind,vel,t){if(BANNED.test(kind))return;var v=Math.max(.05,Math.min(1,vel||.8));
- if(kind.indexOf("melody:")===0){var n=+kind.slice(7);if(n>0)tone(440*Math.pow(2,(n-69)/12),.35,"triangle",0,v*.6,t);return;}
+ if(kind.indexOf("melody:")===0){var n=+kind.slice(7);if(n>0)tone(n>200?n:440*Math.pow(2,(n-69)/12),.35,"triangle",0,v*.7,t);return;}
  switch(kind){
   case "kick":tone(150,.28,"sine",48,v,t);break;
   case "snare":burst(.16,1800,"bandpass",v,t);tone(190,.12,"triangle",0,v,t);break;
@@ -614,5 +614,13 @@ BTNS.forEach(function(b){
  b.addEventListener("click",function(ev){
   if(editMode){ev.preventDefault();ev.stopPropagation();}},true);});
 var _saveBoxes=saveBoxes;saveBoxes=function(){_saveBoxes();saveBtns();};
+
+
+/* sound unlock: resume audio on first touch, test hit on PLAY */
+document.addEventListener("pointerdown",function(){audio();},{capture:true});
+var _req=requestTrack;requestTrack=function(){audio();
+ if(ac.state==="suspended")ac.resume();
+ playHit("kick",.9,ac.currentTime);playHit("snare",.7,ac.currentTime+.12);
+ _req();};
 
 </script></body></html>
