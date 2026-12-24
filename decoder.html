@@ -690,6 +690,22 @@ window.addEventListener("beforeunload",function(){try{saveBoxes();}catch(e){}});
 document.addEventListener("pointermove",function(){
  if(document.body.classList.contains("editing")){try{saveBoxes();}catch(e){}}});
 
+
+/* neat organised groups */
+(function(){
+ var nav=document.getElementById("featNav");if(!nav)return;
+ var groups=[("CREATE", ["✍ LYRICS GEN", "🎬 VIDEO", "♾️ INFINITE MIX"]), ("PLAY", ["🎧 PLAYER", "🧾 REGISTER"]), ("RECORD", ["◉ MASTER", "📚 TUTORIALS"]), ("PROMOTE", ["🤝 SOCIAL", "🌐 DISTRIBUTE", "🏙 STORE", "💎 PRICING", "❓ HELP"])];
+ var btns={};nav.querySelectorAll("button").forEach(function(b){btns[b.textContent.trim()]=b;});
+ nav.innerHTML="";nav.style.display="block";
+ groups.forEach(function(g){
+  var h=document.createElement("div");
+  h.textContent=g[0];h.style.cssText="color:#ffd700;font:900 12px system-ui;letter-spacing:2px;margin:10px 0 6px";
+  nav.appendChild(h);
+  var row=document.createElement("div");row.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+  g[1].forEach(function(name){if(btns[name]){btns[name].style.flex="1 1 30%";row.appendChild(btns[name]);}});
+  nav.appendChild(row);});
+})();
+
 </script><script>
 /* Rokdabus poster clickable in edit mode, top layer handles */
 var _editBtn=document.getElementById("editBoxes");
