@@ -723,6 +723,16 @@ document.addEventListener("pointermove",function(){
   duo.appendChild(stageEl);duo.appendChild(rox);}
 })();
 
+
+/* DAW directly under buttons under Rox and Roc */
+(function(){
+ var duo=document.getElementById("duo");if(!duo)return;
+ var order=["controls","daw","daw2","liveDaw","features"];
+ var anchor=duo;
+ order.forEach(function(id){var el=document.getElementById(id);
+  if(el){anchor.parentNode.insertBefore(el,anchor.nextSibling);anchor=el;}});
+})();
+
 </script><script>
 /* Rokdabus poster clickable in edit mode, top layer handles */
 var _editBtn=document.getElementById("editBoxes");
